@@ -1,6 +1,6 @@
 param(
-    [string]$Filter = 'Applications (*.exe)|*.exe',
-    [string]$Title = 'Choose an application (.exe)'
+    [string]$Filter = 'Applications and shortcuts (*.exe;*.lnk)|*.exe;*.lnk|All files (*.*)|*.*',
+    [string]$Title = 'Choose an application (.exe) or a shortcut (.lnk)'
 )
 
 Add-Type -AssemblyName System.Windows.Forms
@@ -11,6 +11,8 @@ $dialog.Filter = $Filter
 $dialog.Multiselect = $false
 $dialog.CheckFileExists = $true
 $dialog.RestoreDirectory = $true
+$directory = [Environment]::GetFolderPath('Desktop')
+if ($directory -and (Test-Path -LiteralPath $directory)) { $dialog.InitialDirectory = $directory }
 if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     Write-Output $dialog.FileName
 }

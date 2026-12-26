@@ -1,6 +1,6 @@
 {
   "name": "@local/gmu-workbench",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Local-first research workbench for DSH with projects, literature/code/data libraries, real files and activity stats, workspace management and a floating AI chat companion.",
@@ -28,6 +28,7 @@
     "window-action.ps1",
     "float-logo.png",
     "pick-exe.ps1",
+    "discover-apps.ps1",
     "create-shortcut.ps1",
     "pick-folder.ps1"
   ],

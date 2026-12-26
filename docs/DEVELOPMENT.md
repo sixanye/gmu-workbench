@@ -83,6 +83,32 @@ The client enters floating mode after a successful open call and polls `/float/s
 - `DispatcherTimer` polls `/float/widget`, rebuilds message bubbles only when the message signature changes, and updates status, title, running, Stop visibility and send-button enabled state.
 - **Save this file as UTF-8 with BOM.** Windows PowerShell 5.1 treats BOM-less non-ASCII scripts as the system ANSI codepage; Chinese UI text would be garbled and could break parsing.
 
+## AI project artwork
+
+Each project stores an optional `art` record in `workspace.json`:
+
+```json
+{
+  "file": "projects/art/proj-1.svg",
+  "generatedAt": "2026-12-26T15:40:19.710Z",
+  "revision": 2
+}
+```
+
+`buildState()` reads the SVG from the workspace and attaches a transient `artData` data URL for the client. `artData` is not written back into `workspace.json`.
+
+`POST /project-art/generate` with `{ "id": "proj-1" }`:
+
+1. Reads the project and takes the project title as the only creative brief (plus a random seed and a direction hint for variation).
+2. Resolves the configured DSH text model through `modelController` (fallback `agentDefaultModel`). Reasoning effort is lowered to `off`/`low` when the model advertises it, because SVG layout is a latency-sensitive task.
+3. Streams from the Host `llm` service (`llm.stream`) with no tools. Only text blocks become SVG — reasoning content is discarded. The request times out defensively after 90 seconds.
+4. Extracts the `<svg>...</svg>` document, checks a tag allowlist, rejects event attributes, external `href`/URLs and dangerous elements. A failed check leaves the previous artwork untouched.
+5. Writes `projects/art/<project id>.svg`, updates `project.art.revision`, writes the workspace (with its usual `workspace.json` backup), appends a `project-art` activity event, and returns fresh state.
+
+Concurrency is limited per workspace+project (`projectArtInflight`). If the active workspace changed while generation was in flight, the result is not saved. The client keeps `ui.artBusy` on the project id so every `ai个性化` button is disabled while a request is active; after completion it renders the new image and keeps the button available for another click.
+
+The project list/card markup now intentionally contains **no default chart, fit card or decorative pseudo-artwork**. A project without `art` shows a blank cover area with the `ai个性化` action. On the home view the first project uses a large 3:1 cover zone; mini cards and the project index show the same artwork smaller. Remove test artwork together with the test workspace — never add generated fixtures to a user's working data.
+
 ## Testing checklist (manual / local)
 
 Since DSH runs a real local Host and a desktop window, verify on Windows:
@@ -95,6 +121,8 @@ Since DSH runs a real local Host and a desktop window, verify on Windows:
 6. Send a message in the panel to a **disposable** DSH session and confirm it arrives in the same session; Stop cancels while running. Do not send test prompts into a real active user conversation.
 7. Remove last workspace: confirm onboarding returns without deleting the folder. Remove a non-last workspace: current workspace stays. Never remove user data during tests.
 8. Check `%APPDATA%\gmu-workbench\workspaces.json` and workspace folder hashes afterwards if you tested with temporary registrations.
+9. Create a project and confirm the artwork area is blank (no chart/fit card). Click `ai个性化` twice and verify two different SVG covers, revisions 1→2, `project-art` events, and that both render. Reload the plugin and confirm the latest cover persists. Delete the temp workspace and restore the user's registry afterwards.
+10. For code/data import, confirm their pickers show only `All files (*.*)` and that arbitrary extensions import successfully; known formats should only enrich metadata, never gate import.
 
 For isolated UI testing without a real DSH session, it is useful to serve a tiny local mock of `/float/widget`, `/float/prompt`, `/float/cancel`, `/float/panel` and `/float/restored` and run a copy of the helper against that port, rendering screenshots with WPF `RenderTargetBitmap`. This verifies layout and event logic without touching user data.
 

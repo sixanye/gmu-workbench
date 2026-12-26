@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="320" viewBox="0 0 960 320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071322"/>
+      <stop offset="0.55" stop-color="#0d2440"/>
+      <stop offset="1" stop-color="#16304d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.62" cy="0.5" r="0.45">
+      <stop offset="0" stop-color="#f3d9a0" stop-opacity="0.42"/>
+      <stop offset="0.4" stop-color="#d9a44c" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#0d2440" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6df"/>
+      <stop offset="0.35" stop-color="#f3cf85"/>
+      <stop offset="1" stop-color="#b97f24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2d089" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#f2d089" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lattice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9ec8ff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#9ec8ff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#9ec8ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="tick" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f0d69c" stop-opacity="0"/>
+      <stop offset="0.3" stop-color="#f0d69c" stop-opacity="0.75"/>
+      <stop offset="0.7" stop-color="#f0d69c" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#f0d69c" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8fb6e8" stop-opacity="0"/>
+      <stop offset="0.25" stop-color="#cfe2ff" stop-opacity="0.65"/>
+      <stop offset="0.75" stop-color="#f5dca4" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#f5dca4" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="320" fill="url(#bg)"/>
+  <rect width="960" height="320" fill="url(#glow)"/>
+
+  <g opacity="0.55">
+    <circle cx="120" cy="48" r="1.1" fill="#cfe0f6"/>
+    <circle cx="205" cy="88" r="0.8" fill="#cfe0f6"/>
+    <circle cx="286" cy="36" r="1" fill="#e6d5b0"/>
+    <circle cx="352" cy="118" r="0.7" fill="#cfe0f6"/>
+    <circle cx="430" cy="52" r="1.2" fill="#e6d5b0"/>
+    <circle cx="82" cy="150" r="0.9" fill="#cfe0f6"/>
+    <circle cx="168" cy="226" r="1" fill="#e6d5b0"/>
+    <circle cx="248" cy="176" r="0.7" fill="#cfe0f6"/>
+    <circle cx="318" cy="248" r="0.9" fill="#cfe0f6"/>
+    <circle cx="404" cy="204" r="1.1" fill="#e6d5b0"/>
+    <circle cx="470" cy="132" r="0.8" fill="#cfe0f6"/>
+    <circle cx="776" cy="228" r="1" fill="#e6d5b0"/>
+    <circle cx="848" cy="92" r="0.9" fill="#cfe0f6"/>
+    <circle cx="906" cy="188" r="1.1" fill="#e6d5b0"/>
+    <circle cx="700" cy="40" r="0.8" fill="#cfe0f6"/>
+    <circle cx="612" cy="272" r="0.9" fill="#e6d5b0"/>
+    <circle cx="520" cy="286" r="0.7" fill="#cfe0f6"/>
+    <circle cx="884" cy="272" r="0.8" fill="#cfe0f6"/>
+  </g>
+
+  <g fill="none" stroke="url(#lattice)" stroke-width="0.8">
+    <path d="M470 20 L470 300"/>
+    <path d="M530 20 L530 300"/>
+    <path d="M590 20 L590 300"/>
+    <path d="M650 20 L650 300"/>
+    <path d="M710 20 L710 300"/>
+    <path d="M770 20 L770 300"/>
+    <path d="M830 20 L830 300"/>
+  </g>
+
+  <g fill="none" stroke="url(#wave)" stroke-width="1.4">
+    <path d="M492 160 Q 512 112 532 160 T 572 160 T 612 160 T 652 160"/>
+    <path d="M488 160 Q 516 190 544 160 T 600 160 T 656 160"/>
+    <path d="M500 160 Q 520 132 540 160 T 580 160 T 620 160"/>
+  </g>
+
+  <rect x="300" y="163" width="360" height="1.6" fill="url(#beam)" opacity="0.8"/>
+
+  <g stroke="url(#tick)" stroke-width="1" opacity="0.9">
+    <path d="M320 150 L320 174"/>
+    <path d="M360 154 L360 170"/>
+    <path d="M400 150 L400 174"/>
+    <path d="M440 154 L440 170"/>
+    <path d="M480 150 L480 174"/>
+    <path d="M520 154 L520 170"/>
+    <path d="M560 150 L560 174"/>
+    <path d="M600 154 L600 170"/>
+    <path d="M640 150 L640 174"/>
+  </g>
+
+  <circle cx="612" cy="160" r="74" fill="url(#core)" opacity="0.85"/>
+  <circle cx="612" cy="160" r="26" fill="#fbeecb"/>
+  <circle cx="612" cy="160" r="9" fill="#fffaf0"/>
+
+  <g fill="none" stroke="#f0d8a2" stroke-width="1" opacity="0.55">
+    <ellipse cx="612" cy="160" rx="120" ry="44"/>
+    <ellipse cx="612" cy="160" rx="150" ry="22" opacity="0.4"/>
+  </g>
+
+  <g fill="none" stroke="#a9c8ef" stroke-width="1" opacity="0.5">
+    <path d="M612 160 m-160 0 a160 160 0 0 1 320 0" stroke-dasharray="3 7"/>
+  </g>
+
+  <g opacity="0.8">
+    <circle cx="612" cy="160" r="130" fill="none" stroke="#f3d9a0" stroke-width="0.7" stroke-dasharray="1 9"/>
+  </g>
+
+  <text x="56" y="262" fill="#dbe6f4" font-family="Georgia, 'Times New Roman', serif" font-size="13" letter-spacing="3" opacity="0.85">OPTICAL LATTICE CLOCK · GRAVITATIONAL WAVE</text>
+  <text x="56" y="282" fill="#c9a86a" font-family="Georgia, 'Times New Roman', serif" font-size="10" letter-spacing="4" opacity="0.8">CONCEPT COVER</text>
+
+  <path d="M56 224 L200 224" stroke="#c9a86a" stroke-width="0.8" opacity="0.6"/>
+</svg>

@@ -2,6 +2,38 @@
 
 All notable changes to this project are documented here. The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.1] — 2026-12-27
+
+### Fixed
+
+- Dock site captions now use a short site brand (Overleaf, GitHub, NASA ADS, ...), instead of a raw page title such as `Log in to Overleaf - Overleaf, Online LaTeX Editor`. Labels use a fixed-width single-line slot with ellipsis; existing site records are normalized on read and saved.
+- `og:site_name` / `application-name` is now preferred when deriving a site name; common research hosts map to their brand even when the page title is noisy.
+
+### Added
+
+- Adding research software now first lists applications automatically discovered from the Desktop, Public Desktop and Start Menu shortcuts instead of only opening a single-extension file dialog. The picker labels the source and includes a "browse other programs / shortcuts" option.
+- `.lnk` shortcuts are accepted directly. Advertised (MSI) shortcuts such as Adobe Illustrator are resolved through the Shell link object when WScript.Shell has an empty target. Arguments-carrying shortcuts are explicitly reported as unsupported instead of being silently dropped.
+- `discover-apps.ps1`, `GET /software/candidates`; shortcut working directories are preserved for launching.
+
+### Known limitations
+
+- Shortcuts that require launch arguments are not adopted yet; the picker explains this and asks for the application's main `.exe` instead.
+
+## 0.2.0 — 2026-12-26
+
+### Added
+
+- **AI-personalized project artwork**: each new project starts without any decorative chart. The empty cover area on the overview (and each project card) offers an `ai个性化` button that asks the configured DSH text model for a fresh 960×320 concept illustration based on the project title.
+- **Repeatable generation**: every click uses a new variation seed and can replace the project's current cover with a different composition and palette. The `project.art` metadata records revision, timestamp and SVG path; real image files live under `projects/art/`.
+- **Safe output pipeline**: generated SVG is validated against a tag allowlist and rejects scripts, external links/resources and event handlers. Failed or invalid generations leave the previous cover untouched.
+- **Project-art activity events** (`project-art`) feed the local activity statistics.
+
+### Changed
+
+- **Code and data libraries are truly format-agnostic**: their native file picker now shows only `All files (*.*)` (no per-library extension presets). Host import still has no extension whitelist; known formats only add metadata hints such as language names or row/column estimates.
+- UI copy for the code/data import bars now explicitly says both libraries accept any file extension.
+- All pre-built design-template artwork for projects (spectrum chart, fit card, mini orbit decorations) is removed from the rendered project cards; only user-generated covers appear.
+
 ## [0.1.0] — 2026-12-26
 
 First public release of **gμν 科研工作台 / gμν Research Workbench**, a Windows local-first research workbench plugin for DeepSeek Harness desktop.
@@ -33,3 +65,4 @@ First public release of **gμν 科研工作台 / gμν Research Workbench**, a 
 - Site icon fetching requires network access to the target site.
 
 [0.1.0]: https://github.com/sixanye/gmu-workbench/releases/tag/v0.1.0
+[0.2.1]: https://github.com/sixanye/gmu-workbench/releases/tag/v0.2.1

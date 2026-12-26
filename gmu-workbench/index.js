@@ -114,6 +114,7 @@ let floatSessionId = '';
 let floatSessionTitle = '';
 let floatPanelOpen = false;
 let hostPluginCtx = null;
+const projectArtInflight = new Set();
 
 function safePath(relative) {
   if (typeof relative !== 'string' || !relative) throw new Error('path required');
@@ -124,7 +125,15 @@ function safePath(relative) {
 
 async function readWorkspace() {
   const raw = await readFile(path.join(WORKSPACE_ROOT, 'workspace.json'), 'utf8');
-  return JSON.parse(raw);
+  const state = JSON.parse(raw);
+  if (Array.isArray(state.sites)) {
+    for (const site of state.sites) {
+      if (site && typeof site.name === 'string' && typeof site.url === 'string') {
+        site.name = friendlySiteName(site.name, site.url);
+      }
+    }
+  }
+  return state;
 }
 
 async function writeWorkspace(state) {
@@ -171,6 +180,14 @@ async function buildState() {
   for (const item of state.software) {
     const icon = safePath(item.icon || '');
     if (existsSync(icon)) item.iconData = encodeDataUrl(icon, 'image/png');
+  }
+  for (const project of state.projects || []) {
+    try {
+      if (project.art && project.art.file) {
+        const artFile = safePath(project.art.file);
+        if (existsSync(artFile)) project.artData = encodeDataUrl(artFile, 'image/svg+xml');
+      }
+    } catch (_) { /* an invalid optional artwork reference must not hide the project */ }
   }
   for (const list of [state.code, state.data]) {
     for (const item of list) {
@@ -247,8 +264,9 @@ function openUrl(url) {
   launchDetached('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
 }
 
-function launchApp(target) {
-  launchDetached(target, [], { cwd: path.dirname(target), windowsHide: false });
+function launchApp(target, workingDirectory = '') {
+  const cwd = workingDirectory && existsSync(workingDirectory) ? workingDirectory : path.dirname(target);
+  launchDetached(target, [], { cwd, windowsHide: false });
 }
 
 async function runWindowAction(action) {
@@ -373,6 +391,138 @@ async function floatPrompt(text) {
   }
 }
 
+async function projectArtModelSelection() {
+  if (!hostPluginCtx) throw new Error('DSH 宿主上下文不可用');
+  const get = (name) => {
+    try { return typeof hostPluginCtx.get === 'function' ? hostPluginCtx.get(name) : hostPluginCtx[name]; }
+    catch (_) { return null; }
+  };
+  const modelController = get('modelController');
+  if (modelController && typeof modelController.catalog === 'function') {
+    const catalog = await modelController.catalog();
+    if (catalog && catalog.default && catalog.default.provider && catalog.default.model) return catalog.default;
+  }
+  const defaultModel = get('agentDefaultModel');
+  if (defaultModel && typeof defaultModel.currentSelection === 'function') {
+    const selected = defaultModel.currentSelection();
+    if (selected && selected.provider && selected.model) return selected;
+  }
+  throw new Error('没有可用的 DSH 文本模型，无法生成项目配图');
+}
+
+async function projectArtGenerationConfig() {
+  const selected = await projectArtModelSelection();
+  let reasoningEffort;
+  try {
+    const llm = hostPluginCtx.get('llm');
+    if (llm && typeof llm.resolveModelInfo === 'function') {
+      const info = await llm.resolveModelInfo(selected.provider, selected.model);
+      const ids = info && info.reasoning && Array.isArray(info.reasoning.efforts)
+        ? info.reasoning.efforts.map((item) => item.id) : [];
+      if (ids.includes('off')) reasoningEffort = 'off';
+      else if (ids.includes('low')) reasoningEffort = 'low';
+      else if (ids.includes(selected.reasoningEffort)) reasoningEffort = selected.reasoningEffort;
+    }
+  } catch (_) { /* adapter may not expose metadata; keep provider defaults */ }
+  return { provider: selected.provider, model: selected.model, reasoningEffort };
+}
+
+function sanitizeProjectArtSvg(raw) {
+  const allowed = new Set([
+    'svg', 'g', 'defs', 'title', 'desc', 'style', 'symbol', 'use', 'marker',
+    'lineargradient', 'radialgradient', 'stop', 'clippath', 'mask', 'pattern', 'filter',
+    'fegaussianblur', 'feoffset', 'femerge', 'femergenode', 'feblend', 'fecolormatrix',
+    'fecomposite', 'feflood', 'feturbulence', 'fedisplacementmap', 'fepointlight',
+    'fespotlight', 'fecomponenttransfer', 'fefunca', 'fefuncr', 'fefuncg', 'fefuncb',
+    'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path', 'text', 'tspan', 'textpath',
+  ]);
+  let svg = String(raw || '').trim().replace(/^\uFEFF/, '');
+  if (!svg || svg.length > 120000) throw new Error('AI 返回的配图过大或为空');
+  svg = svg.replace(/<!--[\s\S]*?-->/g, '').trim();
+  const tagRe = /<\/?\s*([a-zA-Z][\w:-]*)\b/g;
+  let match;
+  while ((match = tagRe.exec(svg))) {
+    if (!allowed.has(match[1].toLowerCase())) {
+      throw new Error('AI 返回的 SVG 包含不支持的标签：' + match[1]);
+    }
+  }
+  if (/\s+on[a-z][\w-]*\s*=/i.test(svg)) throw new Error('AI 返回的 SVG 包含事件处理器');
+  const hrefRe = /\b(?:xlink:)?href\s*=\s*(["'])([\s\S]*?)\1/gi;
+  while ((match = hrefRe.exec(svg))) {
+    if (!String(match[2] || '').trim().startsWith('#')) throw new Error('AI 返回的 SVG 包含外部链接');
+  }
+  const withoutNamespaces = svg.replace(/\sxmlns(?::[a-z0-9_-]+)?\s*=\s*("[^"]*"|'[^']*')/gi, '');
+  if (/\b(?:https?:|data:|file:|javascript:)/i.test(withoutNamespaces)) throw new Error('AI 返回的 SVG 包含外部资源');
+  if (/@import\b/i.test(svg) || /url\(\s*['"]?(?!#)/i.test(withoutNamespaces)) throw new Error('AI 返回的 SVG 包含外部样式');
+  if (!/\bviewBox\s*=\s*["'][^"']+["']/i.test(svg)) svg = svg.replace(/^<svg\b/i, '<svg viewBox="0 0 960 320"');
+  if (!/\swidth\s*=\s*["']/i.test(svg.slice(0, svg.indexOf('>') + 1))) svg = svg.replace(/^<svg\b/i, '<svg width="960"');
+  if (!/\sheight\s*=\s*["']/i.test(svg.slice(0, svg.indexOf('>') + 1))) svg = svg.replace(/^<svg\b/i, '<svg height="320"');
+  return svg;
+}
+
+function extractProjectArtSvg(text) {
+  let value = String(text || '').trim().replace(/^\uFEFF/, '');
+  const fenced = value.match(/```(?:svg|xml)?\s*([\s\S]*?)```/i);
+  if (fenced) value = fenced[1].trim();
+  const start = value.search(/<svg(?:\s|>)/i);
+  const end = value.toLowerCase().lastIndexOf('</svg>');
+  if (start < 0 || end < start) throw new Error('AI 没有返回完整的 SVG 配图，请重试');
+  return sanitizeProjectArtSvg(value.slice(start, end + 6).trim());
+}
+
+async function generateProjectArtSvg(project, revision) {
+  const llm = hostPluginCtx && hostPluginCtx.get('llm');
+  if (!llm || typeof llm.stream !== 'function') throw new Error('当前 DSH 没有可用的文本生成服务');
+  const config = await projectArtGenerationConfig();
+  const directions = [
+    '深蓝到青色的冷调，以光波、晶格、轨道或流体线条构成节奏',
+    '暖金与深蓝的对照，以星尘、干涉纹或精密仪器意象构成画面',
+    '米白纸感底色配克制的青绿与赭石，以科学手绘、剖面或几何构造表达',
+    '暗色背景配柔和发光，以粒子轨迹、波前、等高线或时间切片表达',
+  ];
+  const direction = directions[Math.floor(Math.random() * directions.length)];
+  const nonce = randomUUID().slice(0, 8);
+  const title = String(project.name || '未命名项目').slice(0, 120);
+  const system = '你是一位科学概念艺术指导。只输出一张完整、合法、可直接渲染的 SVG 源码：从 <svg 开始，到 </svg> 结束，不要解释，不要 Markdown 代码围栏。仅使用 SVG 内置矢量元素和 presentation attributes；禁止 script、foreignObject、image、iframe、object、embed、外部链接、字体文件、事件处理器。使用 <style> 时只能写内部类选择器，禁止 @import 和任何外部 url()。不要绘制伪造的定量坐标轴、数据点或公式，不要把封面做成统计图。所有 id 必须唯一，XML 文本中的 & < > 必须正确转义。';
+  const prompt = '请为科研项目「' + title + '」创作一张 3:1 横幅概念封面，作为这个项目唯一的个性化配图。\n'
+    + '目标：让读者一眼联想到标题里的研究主题，但采用原创的抽象、隐喻式科学艺术语言；构图有明确视觉中心、前后层次和呼吸感；色彩精致克制，接近顶级科学期刊封面或现代博物馆海报的质感。\n'
+    + '此次是第 ' + revision + ' 版，随机种子 ' + nonce + '。请每次重新创作出不同的意象、构图与配色，而不是只换颜色；' + direction + '。\n'
+    + '如写入标题，只使用简洁的小号文字；不得捏造数据、机构、作者或实验结论。\n'
+    + '硬性格式：<svg xmlns="http://www.w3.org/2000/svg" width="960" height="320" viewBox="0 0 960 320">...</svg>。为 960×320 的完整横幅构图，所有关键元素位于画布内。篇幅紧凑，最多约 60 个元素。只输出 SVG。';
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 90000);
+  let deltas = '';
+  const completedBlocks = [];
+  let finishError = '';
+  try {
+    const stream = llm.stream({
+      provider: config.provider, model: config.model,
+      ...(config.reasoningEffort ? { reasoningEffort: config.reasoningEffort } : {}),
+      system, messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }],
+      maxTokens: 8000, signal: controller.signal,
+    });
+    for await (const chunk of stream) {
+      if (!chunk) continue;
+      if (chunk.type === 'text-delta' && typeof chunk.text === 'string') deltas += chunk.text;
+      else if (chunk.type === 'block-end' && chunk.block && chunk.block.type === 'text' && typeof chunk.block.text === 'string') completedBlocks.push(chunk.block.text);
+      else if (chunk.type === 'finish' && chunk.reason) {
+        if (chunk.reason.kind === 'error' || chunk.reason.kind === 'aborted') {
+          finishError = chunk.reason.failure && chunk.reason.failure.message ? chunk.reason.failure.message : '模型生成未完成';
+        } else if (chunk.reason.kind === 'max-tokens') finishError = '模型输出达到上限，配图不完整';
+      }
+    }
+  } catch (error) {
+    if (timedOut) throw new Error('AI 配图生成超时（90 秒），请重试');
+    throw error;
+  } finally { clearTimeout(timeout); }
+  if (timedOut) throw new Error('AI 配图生成超时（90 秒），请重试');
+  const finalText = deltas.trim() ? deltas : completedBlocks.join('\n');
+  if (!/<\/svg>/i.test(finalText) && !finishError) finishError = '模型没有返回完整的 SVG 配图，请重试';
+  if (finishError) throw new Error(finishError);
+  return extractProjectArtSvg(finalText);
+}
+
 async function appendEvent(kind, payload) {
   try {
     await mkdir(path.join(WORKSPACE_ROOT, 'metrics'), { recursive: true });
@@ -404,6 +554,43 @@ function normalizeSiteUrl(raw) {
 function siteUrlIdentity(value) {
   try { return new URL(value).href.replace(/\/$/, '').toLowerCase(); }
   catch (_) { return String(value || '').replace(/\/$/, '').toLowerCase(); }
+}
+
+const SITE_BRANDS = [
+  ['github.com', 'GitHub'], ['gist.github.com', 'GitHub Gist'], ['overleaf.com', 'Overleaf'],
+  ['arxiv.org', 'arXiv'], ['ui.adsabs.harvard.edu', 'NASA ADS'], ['adsabs.harvard.edu', 'NASA ADS'],
+  ['simbad.cds.unistra.fr', 'SIMBAD'], ['vizier.cds.unistra.fr', 'VizieR'],
+  ['gea.esac.esa.int', 'Gaia Archive'], ['zenodo.org', 'Zenodo'], ['orcid.org', 'ORCID'],
+  ['scholar.google.com', 'Google Scholar'], ['doi.org', 'DOI'], ['crossref.org', 'Crossref'],
+  ['apps.webofknowledge.com', 'Web of Science'], ['scopus.com', 'Scopus'],
+  ['inspirehep.net', 'INSPIRE-HEP'], ['nasa.gov', 'NASA'], ['esa.int', 'ESA'],
+];
+
+function siteBrandFromHost(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  for (const [domain, brand] of SITE_BRANDS) {
+    if (host === domain || host.endsWith('.' + domain)) return brand;
+  }
+  return '';
+}
+
+function friendlySiteName(rawName, rawUrl) {
+  let parsed = null;
+  try { parsed = new URL(rawUrl); } catch (_) {}
+  const host = parsed ? parsed.hostname.replace(/^www\./i, '') : '';
+  const brand = siteBrandFromHost(host);
+  if (brand) return brand;
+  let value = decodeHtmlEntities(String(rawName || '')).replace(/\s+/g, ' ').trim();
+  if (value) {
+    value = value
+      .replace(/^(?:(?:log|sign)\s*in|login|signin|log\s*on|register|sign\s*up|create\s+an?\s+account)\s*(?:to|into|at|on|for)?\s+/i, '')
+      .replace(/^(?:登录|登入|注册|欢迎来到|欢迎访问)\s*/i, '');
+    const left = value.split(/\s+(?:[-–—|·•:]\s+|::\s+)|,\s+|，|。|\s{2,}/)[0].trim()
+      .replace(/^welcome\s+to\s+/i, '')
+      .replace(/^[\s|·•\-–—:]+|[\s|·•\-–—:]+$/g, '');
+    if (left.length >= 2 && left.length <= 24) return left;
+  }
+  return host || '网站';
 }
 
 function decodeHtmlEntities(text) {
@@ -481,19 +668,18 @@ async function detectSiteInfo(siteUrl) {
   } catch (_) { /* The site may still have /favicon.ico; try that below. */ }
 
   let title = '';
-  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  if (titleMatch) title = decodeHtmlEntities(titleMatch[1].replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
-  if (!title) {
-    const metas = html.match(/<meta\b[^>]*>/gi) || [];
-    for (const tag of metas) {
-      const key = (htmlAttr(tag, 'property') || htmlAttr(tag, 'name')).toLowerCase();
-      if (key === 'og:site_name' || key === 'application-name') {
-        title = htmlAttr(tag, 'content').replace(/\s+/g, ' ').trim();
-        if (title) break;
-      }
+  let metaSiteName = '';
+  const metas = html.match(/<meta\b[^>]*>/gi) || [];
+  for (const tag of metas) {
+    const key = (htmlAttr(tag, 'property') || htmlAttr(tag, 'name')).toLowerCase();
+    if (key === 'og:site_name' || key === 'application-name') {
+      metaSiteName = htmlAttr(tag, 'content').replace(/\s+/g, ' ').trim();
+      if (metaSiteName) break;
     }
   }
-  if (title.length > 80) title = title.slice(0, 80);
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  if (titleMatch) title = decodeHtmlEntities(titleMatch[1].replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+  if (!title) title = metaSiteName;
 
   const candidates = [];
   const seen = new Set();
@@ -560,7 +746,38 @@ async function detectSiteInfo(siteUrl) {
   }
 
   const hostname = new URL(siteUrl).hostname.replace(/^www\./i, '');
-  return { title: title || hostname, iconData, finalUrl };
+  return { title: friendlySiteName(metaSiteName || title || hostname, finalUrl), iconData, finalUrl };
+}
+
+let discoveredAppsCache = { at: 0, list: null };
+
+async function listDiscoveredApps() {
+  if (Array.isArray(discoveredAppsCache.list) && Date.now() - discoveredAppsCache.at < 30000) return discoveredAppsCache.list;
+  const script = path.join(HERE, 'discover-apps.ps1');
+  if (!existsSync(script)) throw new Error('software discovery helper not installed');
+  const result = await execFileAsync('powershell.exe', [
+    '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', script,
+  ], { encoding: 'utf8', timeout: 30000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 });
+  let list = JSON.parse(String(result.stdout || '').replace(/^\uFEFF/, '').trim() || '[]');
+  if (!Array.isArray(list)) list = list ? [list] : [];
+  list = list.filter((item) => item && typeof item.name === 'string' && typeof item.target === 'string'
+    && item.name.trim() && existsSync(item.target)).map((item) => ({
+      name: item.name.trim().slice(0, 100), target: path.resolve(item.target),
+      source: String(item.source || '').slice(0, 40),
+    }));
+  discoveredAppsCache = { at: Date.now(), list };
+  return list;
+}
+
+async function resolveShortcutInfo(linkPath) {
+  const script = path.join(HERE, 'discover-apps.ps1');
+  if (!existsSync(script)) throw new Error('shortcut resolver not installed');
+  const result = await execFileAsync('powershell.exe', [
+    '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', script, '-ResolvePath', linkPath,
+  ], { encoding: 'utf8', timeout: 15000, windowsHide: true, maxBuffer: 1024 * 1024 });
+  let info = JSON.parse(String(result.stdout || '').replace(/^\uFEFF/, '').trim() || '{}');
+  if (Array.isArray(info)) info = info[0] || { ok: false };
+  return info;
 }
 
 async function moveToRemovedBackup(relativePath) {
@@ -666,6 +883,15 @@ async function handleApi(req, res, url) {
     json(res, 200, { ok: true, service: 'gmu-workbench', workspace: WORKSPACE_ROOT });
     return;
   }
+  if (route === '/software/candidates' && req.method === 'GET') {
+    try {
+      const candidates = await listDiscoveredApps();
+      json(res, 200, { ok: true, candidates });
+    } catch (error) {
+      bad(res, '扫描桌面与开始菜单快捷方式失败：' + (error && error.message ? error.message : String(error)), 500);
+    }
+    return;
+  }
   if (route === '/read' && req.method === 'GET') {
     const rel = url.searchParams.get('path') || '';
     const abs = safePath(rel);
@@ -697,6 +923,42 @@ async function handleApi(req, res, url) {
   if (req.method !== 'POST') { bad(res, 'not found', 404); return; }
 
   const body = await readBody(req);
+
+  if (route === '/project-art/generate') {
+    const projectId = String(body.id || '').trim();
+    if (!projectId) { bad(res, '缺少项目 id'); return; }
+    if (!WORKSPACE_ROOT) { bad(res, '请先新建或打开一个工作区'); return; }
+    const wsRoot = WORKSPACE_ROOT;
+    const inflightKey = wsRoot + '|' + projectId;
+    if (projectArtInflight.has(inflightKey)) { bad(res, '这张 AI 配图正在生成，请稍候再试', 409); return; }
+    projectArtInflight.add(inflightKey);
+    try {
+      const workspaceState = await readWorkspace();
+      const project = (workspaceState.projects || []).find((item) => item.id === projectId);
+      if (!project) { bad(res, '项目不存在', 404); return; }
+      const revision = (Number(project.art && project.art.revision) || 0) + 1;
+      const svg = await generateProjectArtSvg(project, revision);
+      if (WORKSPACE_ROOT !== wsRoot) { bad(res, '工作区已切换，本次配图没有保存', 409); return; }
+      const safeId = String(project.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+      const artDir = path.join(wsRoot, 'projects', 'art');
+      const relativeArt = 'projects/art/' + safeId + '.svg';
+      await mkdir(artDir, { recursive: true });
+      await writeFile(path.join(artDir, safeId + '.svg'), svg, 'utf8');
+      const fresh = await readWorkspace();
+      const target = (fresh.projects || []).find((item) => item.id === projectId);
+      if (!target) throw new Error('项目在生成过程中被移除');
+      target.art = { file: relativeArt, generatedAt: new Date().toISOString(), revision };
+      await writeWorkspace(fresh);
+      await appendEvent('project-art', { id: target.id, title: target.name, revision });
+      const nextState = await buildState();
+      json(res, 200, { ok: true, state: nextState, project: (nextState.projects || []).find((item) => item.id === projectId) });
+    } catch (error) {
+      bad(res, 'AI 配图生成失败：' + (error && error.message ? error.message : String(error)), 502);
+    } finally {
+      projectArtInflight.delete(inflightKey);
+    }
+    return;
+  }
 
   if (route === '/float/context') {
     floatSessionId = typeof body.sessionId === 'string' ? body.sessionId.trim().slice(0, 160) : '';
@@ -863,7 +1125,7 @@ async function handleApi(req, res, url) {
       const state = await readWorkspace();
       const app = state.software.find((item) => item.id === body.id);
       if (!app || !existsSync(app.target)) { bad(res, 'application target not found', 404); return; }
-      launchApp(app.target);
+      launchApp(app.target, app.workingDirectory || '');
       target = app.target;
     } else { bad(res, 'kind must be url or app'); return; }
     await appendEvent('external-open', { kind, target, label: body.label || '' });
@@ -876,7 +1138,7 @@ async function handleApi(req, res, url) {
     const state = await readWorkspace();
     const app = state.software.find((item) => item.id === body.id);
     if (!app || !existsSync(app.target)) { bad(res, 'application target not found', 404); return; }
-    launchApp(app.target);
+    launchApp(app.target, app.workingDirectory || '');
     await appendEvent('app-open', { target: app.target, title: app.name });
     await new Promise((resolve) => setTimeout(resolve, 800));
     await showFloatHelper();
@@ -925,13 +1187,11 @@ async function handleApi(req, res, url) {
       : body.kind === 'data' ? 'data'
       : body.kind === 'library' ? 'library' : null;
     if (!kind) { bad(res, 'kind must be library, code or data'); return; }
-    const filter = kind === 'code'
-      ? 'Code and notebooks (*.py;*.ipynb;*.m;*.wl;*.wls;*.nb;*.r;*.jl;*.c;*.cpp;*.h;*.js;*.ts;*.sh;*.ps1;*.tex)|*.py;*.ipynb;*.m;*.wl;*.wls;*.nb;*.r;*.jl;*.c;*.cpp;*.h;*.js;*.ts;*.sh;*.ps1;*.tex|All files (*.*)|*.*'
-      : kind === 'data'
-        ? 'Common data files (*.csv;*.tsv;*.tab;*.txt;*.dat;*.json;*.jsonl;*.xlsx;*.xls;*.ods;*.parquet;*.feather;*.h5;*.hdf5;*.sqlite;*.db;*.npy;*.npz;*.pkl)|*.csv;*.tsv;*.tab;*.txt;*.dat;*.json;*.jsonl;*.xlsx;*.xls;*.ods;*.parquet;*.feather;*.h5;*.hdf5;*.sqlite;*.db;*.npy;*.npz;*.pkl|All files (*.*)|*.*'
-        : 'Common literature (*.pdf;*.md;*.markdown;*.txt;*.doc;*.docx;*.odt;*.rtf;*.tex;*.epub;*.djvu;*.ppt;*.pptx)|*.pdf;*.md;*.markdown;*.txt;*.doc;*.docx;*.odt;*.rtf;*.tex;*.epub;*.djvu;*.ppt;*.pptx|All files (*.*)|*.*';
-    const title = kind === 'code' ? 'Choose a code or notebook file'
-      : kind === 'data' ? 'Choose a data file'
+    const filter = kind === 'library'
+      ? 'Common literature (*.pdf;*.md;*.markdown;*.txt;*.doc;*.docx;*.odt;*.rtf;*.tex;*.epub;*.djvu;*.ppt;*.pptx)|*.pdf;*.md;*.markdown;*.txt;*.doc;*.docx;*.odt;*.rtf;*.tex;*.epub;*.djvu;*.ppt;*.pptx|All files (*.*)|*.*'
+      : 'All files (*.*)|*.*';
+    const title = kind === 'code' ? 'Choose any file for the code library (all formats)'
+      : kind === 'data' ? 'Choose any file for the data library (all formats)'
       : 'Choose a literature file';
     try {
       const result = await execFileAsync('powershell.exe', [
@@ -1115,17 +1375,39 @@ async function handleApi(req, res, url) {
   if (route === '/add-software') {
     const rawTarget = String(body.path || '').trim();
     if (!rawTarget) { bad(res, 'path is required'); return; }
-    const target = path.resolve(rawTarget);
-    if (!existsSync(target) || !statSync(target).isFile()) { bad(res, 'executable not found'); return; }
-    if (path.extname(target).toLowerCase() !== '.exe') { bad(res, 'only .exe applications are supported'); return; }
+    let target = path.resolve(rawTarget);
+    if (!existsSync(target) || !statSync(target).isFile()) { bad(res, 'executable or shortcut not found'); return; }
+    const sourceExt = path.extname(target).toLowerCase();
+    let workingDirectory = '';
+    let shortcutSource = '';
+    if (sourceExt === '.lnk') {
+      try {
+        const info = await resolveShortcutInfo(target);
+        if (!info || !info.ok) { bad(res, '这个快捷方式无法解析为可启动的程序：' + ((info && info.error) || '目标不存在')); return; }
+        if (String(info.arguments || '').trim()) { bad(res, '这个快捷方式带有启动参数，当前版本暂不支持。请选择软件主程序的 .exe，或使用不带参数的快捷方式。'); return; }
+        shortcutSource = target;
+        target = path.resolve(String(info.target));
+        if (info.workingDirectory && existsSync(String(info.workingDirectory))) workingDirectory = String(info.workingDirectory);
+      } catch (error) {
+        bad(res, '读取快捷方式失败：' + (error && error.message ? error.message : String(error)), 500);
+        return;
+      }
+    } else if (sourceExt !== '.exe') {
+      bad(res, '请选择 .exe 程序，或桌面 / 开始菜单里的 .lnk 快捷方式');
+      return;
+    }
+    if (!existsSync(target) || !statSync(target).isFile() || path.extname(target).toLowerCase() !== '.exe') {
+      bad(res, '快捷方式的目标不是有效的 .exe 程序');
+      return;
+    }
     const state = await readWorkspace();
     if ((state.software || []).some((item) => path.resolve(item.target || '').toLowerCase() === target.toLowerCase())) {
       bad(res, 'this application is already in the shortcut list');
       return;
     }
     const id = 'app-' + Date.now().toString(36);
-    const display = String(body.name || path.basename(target, path.extname(target))).trim().slice(0, 80)
-      || path.basename(target, path.extname(target));
+    const fallbackName = path.basename(shortcutSource || target, path.extname(shortcutSource || target));
+    const display = String(body.name || fallbackName).trim().slice(0, 80) || fallbackName;
     const shortcutRel = 'software/' + id + '.lnk';
     const iconRel = 'software/icons/' + id + '.png';
     const shortcutAbs = safePath(shortcutRel);
@@ -1144,7 +1426,9 @@ async function handleApi(req, res, url) {
     }
     if (!existsSync(shortcutAbs)) throw new Error('shortcut file was not created');
     state.software = Array.isArray(state.software) ? state.software : [];
-    state.software.push({ id, name: display, target, shortcut: shortcutRel, icon: iconRel });
+    const appRecord = { id, name: display, target, shortcut: shortcutRel, icon: iconRel };
+    if (workingDirectory) appRecord.workingDirectory = workingDirectory;
+    state.software.push(appRecord);
     await writeWorkspace(state);
     await appendEvent('software-add', { id, title: display, target });
     json(res, 200, { ok: true, state: await buildState() });
@@ -1177,8 +1461,8 @@ async function handleApi(req, res, url) {
     const info = await detectSiteInfo(parsed.href);
     let id = 'site-' + Date.now().toString(36);
     while (state.sites.some((site) => site.id === id)) id += 'x';
-    const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 48)
-      || info.title || parsed.hostname.replace(/^www\./i, '');
+    const name = friendlySiteName(String(body.name || '').replace(/\s+/g, ' ').trim()
+      || info.title || parsed.hostname.replace(/^www\./i, ''), parsed.href).slice(0, 48);
     const site = { id, name, url: parsed.href };
     if (info.iconData) site.iconData = info.iconData;
     state.sites.push(site);

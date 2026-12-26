@@ -442,3 +442,43 @@
 .gmu-stage-host .gmu-welcome-note { display:flex; align-items:flex-start; gap:5px; margin-top:15px; color:#92a3af; font-size:9.7px; line-height:1.65; }
 .gmu-stage-host .gmu-welcome-note .ico { width:11px; height:11px; flex:none; margin-top:3px; }
 .gmu-stage-host .gmu-welcome-foot { position:absolute; left:0; right:0; bottom:18px; z-index:1; color:#9eafbb; font-family:var(--tech); font-size:8.5px; line-height:1.5; letter-spacing:.13em; text-align:center; text-transform:uppercase; pointer-events:none; }
+
+/* ---------- round 22: AI-personalized project artwork ---------- */
+.gmu-stage-host .gmu-project-art { position:relative; display:flex; align-items:center; justify-content:center; width:100%; flex:1; min-height:156px; margin-top:8px; padding:16px 18px; overflow:hidden; border:1px solid #d9e5ef; border-radius:16px; background:linear-gradient(145deg,#fbfdff,#f1f7fc); text-align:left; }
+.gmu-stage-host .gmu-project-art.is-blank { flex-wrap:wrap; gap:12px; border-style:dashed; border-color:#cbdbe8; background:linear-gradient(150deg,#fcfdff,#f2f8fd); }
+.gmu-stage-host .gmu-project-art.has-art { display:block; padding:0; border-color:#d3e0ed; background:#edf4fa; box-shadow:inset 0 0 0 1px rgba(255,255,255,.24); }
+.gmu-stage-host .gmu-project-art-image { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; }
+.gmu-stage-host .gmu-project-art.is-busy .gmu-project-art-image { opacity:.56; filter:saturate(.68); }
+.gmu-stage-host .gmu-art-empty { display:flex; align-items:center; gap:11px; min-width:0; }
+.gmu-stage-host .gmu-art-empty-icon { display:grid; place-items:center; flex:none; width:38px; height:38px; border:1px solid #d6e4f1; border-radius:12px; background:#fff; color:#4967d8; box-shadow:0 11px 20px -16px rgba(38,70,168,.62); }
+.gmu-stage-host .gmu-art-empty-icon .ico { width:18px; height:18px; }
+.gmu-stage-host .gmu-art-empty b { display:block; color:#36556a; font-size:14px; font-weight:600; line-height:1.4; }
+.gmu-stage-host .gmu-art-empty small { display:block; margin-top:2px; color:#8b9eab; font-size:10.1px; line-height:1.55; }
+.gmu-stage-host .gmu-art-btn { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:30px; padding:7px 12px; border:1px solid #a9bff0; border-radius:999px; background:linear-gradient(135deg,#fbfdff,#eaf0ff); color:#3154c4; font:inherit; font-size:10.5px; line-height:1; font-weight:600; white-space:nowrap; cursor:pointer; box-shadow:0 8px 18px -13px rgba(49,92,224,.6); transition:filter .15s ease, transform .15s ease, box-shadow .15s ease; }
+.gmu-stage-host .gmu-art-btn:hover:not(:disabled) { transform:translateY(-1px); border-color:#6f8ce8; box-shadow:0 11px 22px -13px rgba(49,92,224,.72); }
+.gmu-stage-host .gmu-art-btn:disabled { opacity:.7; cursor:progress; }
+.gmu-stage-host .gmu-art-btn .ico { flex:none; width:13px; height:13px; color:#d99532; }
+.gmu-stage-host .gmu-art-main-btn { position:absolute; z-index:3; right:10px; bottom:10px; background:rgba(248,251,255,.93); border-color:#b7c9f1; box-shadow:0 10px 22px -13px rgba(15,34,55,.55); backdrop-filter:blur(8px); }
+.gmu-stage-host .gmu-project-art.is-blank .gmu-art-main-btn { position:static; flex:none; }
+.gmu-stage-host .gmu-art-label { position:absolute; z-index:2; top:10px; left:10px; display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:999px; background:rgba(16,35,52,.6); color:#fff; font-family:var(--tech); font-size:8.3px; line-height:1.25; letter-spacing:.07em; pointer-events:none; backdrop-filter:blur(8px); }
+.gmu-stage-host .gmu-art-label .ico { width:11px; height:11px; color:#ffda9b; }
+.gmu-stage-host .gmu-art-spinner { display:inline-block; width:11px; height:11px; flex:none; border:1.5px solid currentColor; border-right-color:transparent; border-radius:50%; animation:gmuArtSpin .8s linear infinite; }
+@keyframes gmuArtSpin { to { transform:rotate(360deg); } }
+
+.gmu-stage-host .gmu-project-card.has-art::after { display:none; }
+.gmu-stage-host .gmu-project-card-art { position:absolute; z-index:0; top:0; right:0; display:block; width:66%; height:100%; object-fit:cover; opacity:.56; pointer-events:none; -webkit-mask-image:linear-gradient(90deg,transparent,#000 54%); mask-image:linear-gradient(90deg,transparent,#000 54%); }
+.gmu-stage-host .gmu-project-ai-btn { position:absolute; z-index:5; top:8px; right:34px; min-height:21px; padding:0 7px; gap:3px; font-size:9.1px; line-height:1; border-radius:10px; border-color:#c9d9f4; background:rgba(252,253,255,.9); box-shadow:none; }
+.gmu-stage-host .gmu-project-ai-btn .ico { width:10px; height:10px; }
+.gmu-stage-host .gmu-project-card-top { padding-right:104px; }
+.gmu-stage-host .gmu-project-card-cat { max-width:78px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gmu-stage-host .gmu-art-mini-btn { flex:none; min-height:20px; padding:3px 7px; gap:3px; font-size:8.7px; border-radius:9px; background:rgba(255,255,255,.72); box-shadow:none; }
+.gmu-stage-host .gmu-art-mini-btn .ico { width:10px; height:10px; }
+.gmu-stage-host .project-mini > .mini-top { position:relative; z-index:1; }
+.gmu-stage-host .gmu-mini-art { object-fit:cover; border-radius:18px; opacity:.58; -webkit-mask-image:linear-gradient(90deg,transparent,#000 56%); mask-image:linear-gradient(90deg,transparent,#000 56%); }
+
+/* ---------- round 24: short site labels + software picker ---------- */
+.gmu-stage-host .dock-sites { min-width:0; overflow:hidden; }
+.gmu-stage-host .dock-site { flex:0 1 94px; min-width:0; max-width:94px; overflow:hidden; }
+.gmu-stage-host .dock-site > .dock-name { display:block; width:100%; max-width:92px; margin-left:auto; margin-right:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; }
+.gmu-stage-host .dock-site > .dock-logo { margin-left:auto; margin-right:auto; }
+.gmu-stage-host .gmu-dialog-select { cursor:pointer; min-height:38px; padding-right:28px; text-overflow:ellipsis; }

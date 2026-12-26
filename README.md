@@ -34,17 +34,36 @@
 | --- | --- |
 | **科研项目** | 卡片式项目目录、按名称/类别/简介筛选、可滚动；新建、删除项目。项目与文献/代码/数据可建立归属关系。 |
 | **个人文献库** | 项目文献总表；导入 PDF、Markdown、Word、LaTeX、TXT、PPT、EPUB 等任意文献文件；标题、注释可编辑。Markdown/TXT 识别 `# 标题` 与 `> 注释：…`，LaTeX 识别 `\title{…}`，其余用文件名作标题。 |
-| **个人代码库** | 导入 Python、Mathematica（`.nb/.wl/.wls/.m`）、MATLAB、Jupyter、R、Julia、C/C++、JS/TS、Shell 等；自动识别语言。`.m` 会区分 Mathematica / MATLAB。 |
-| **个人数据库** | 导入 CSV、TSV、TXT/DAT、Excel、JSON、SQLite、Parquet 等；CSV/TSV 精算行列，TXT/DAT 估算，其余显示类型/大小/时间。`data/` 下是真实文件。 |
-| **格式不设死门槛** | 选择器有常用类型快捷筛选，并始终保留 **All files (*.*)**；Host 不按扩展名拒绝任何文件。 |
+| **个人代码库** | **不限格式**。Python、Mathematica（`.nb/.wl/.wls/.m`）、MATLAB、Jupyter、R、Julia、C/C++、JS/TS、Shell 只是示例；源码、笔记本、配置、二进制或任何相关资料都能收录。已知后缀自动识别语言，未知后缀显示「代码文件」。 |
+| **个人数据库** | **不限格式**。CSV、TSV、TXT/DAT、Excel、JSON、SQLite、Parquet 等只是示例；表格、文本、二进制、图像或任何数据相关文件都能收录。CSV/TSV 精算行列，TXT/DAT 估算，其余显示类型/大小/时间。`data/` 下是真实文件。 |
+| **不按库限制格式** | **代码库和数据库的原生文件选择器只保留 `All files (*.*)`**，Host 不检查扩展名、不做类型白名单——任何本地文件都能导入这两个库。文献库保留常用类型快捷筛选，同时也有 `All files (*.*)`。 |
 | **项目子库** | 进入项目可看该项目的文献库 / 代码库 / 数据库；个人总库是所有项目的并集。可把个人资源移入/移出项目而不复制文件。 |
 
-### 02 · 科研软件与常用站点
+### 02 · AI 个性化项目配图
 
-- **科研软件**：选择本机 `.exe`，在 `software/` 生成真实 Windows 快捷方式与图标；点击即用系统程序启动。移除只删快捷方式，不卸载原软件。
-- **常用站点**：输入网址自动抓取网页标题和 favicon；底部 Dock 一键打开。没有默认站点。
+**新项目配图默认留白**：不再套用同一张「偏振光谱 + 拟合」示例图或静态小装饰——那些只是设计模板内容，不是你的项目成果。每个项目只在用户主动生成后才有自己的封面。
 
-### 03 · 本地活动统计
+- 每张项目卡上都有 **`ai个性化`** 按钮。点击后，Host 读取**项目标题**作为创作主题，调用当前 DSH 配置的文本模型，生成一张 960×320、横向 3:1 的原创概念插画（SVG）。
+- **可重复点击**：每点一次都是一次全新生成——更换随机种子、视觉母题、构图与配色，并更新 `revision`；新图覆盖该项目的上一张配图，但不会改动项目其它数据或资源文件。生成期间按钮禁用并显示「生成中」，结束后自动恢复。
+- **持久化**：每张图保存为 `projects/art/<project-id>.svg`，`workspace.json` 的 `project.art` 记录文件、生成时间与版本号；重新打开工作台、重载插件后仍然显示。
+- **不伪造科研数据**：提示词明确要求这是概念封面，不绘制数据点、坐标轴或虚构公式。含危险标签/外链/事件处理器的 SVG 会被拒绝；生成失败会保留原有配图并提示原因。
+- 生成使用你 DSH 当前默认的模型账号/额度；需要 DSH 有可用文本模型。本机实测一次生成约 5 秒。
+
+<table>
+<tr>
+<td width="50%"><img src="assets/project-art-v1.svg" alt="光晶格钟探测引力波 · AI 生成封面第一版"></td>
+<td width="50%"><img src="assets/project-art-v2.svg" alt="光晶格钟探测引力波 · AI 生成封面第二版"></td>
+</tr>
+</table>
+
+<p align="center"><sub>同一个项目「光晶格钟探测引力波」连续点两次 ai个性化 的实际生成结果：不同构图与配色（960×320 SVG）。</sub></p>
+
+### 03 · 科研软件与常用站点
+
+- **科研软件**：点「添加科研软件」会先列出从**桌面与开始菜单自动发现**的软件（MATLAB、Illustrator、Mathematica、Origin 等 `.lnk` 快捷方式也在内，自动解析真实 `.exe`）。也可选择「浏览其他程序 / 快捷方式…」手动挑任意 `.exe` 或 `.lnk`；确认名称后在 `software/` 生成真实 Windows 快捷方式与图标。点击即用系统程序启动。移除只删快捷方式，不卸载原软件。
+- **常用站点**：输入网址自动抓取站点**品牌名**与 favicon（优先 `og:site_name` / `application-name`，常见科研站点按域名识别）；底部 Dock 固定宽度单行省略，不会因长标题互相重叠。没有默认站点。
+
+### 04 · 本地活动统计
 
 所有操作（打开文件、访问网站、启动软件、导入/删除资源、编辑等）都记入工作区的 `metrics/events.jsonl`。工作台从真实事件计算：
 
@@ -55,7 +74,7 @@
 
 > 它只统计**通过工作台发生的操作**，不观察你的桌面，也不采集外部应用使用时长。相邻事件间隔 ≤15 分钟仅用于估算“连续活跃时段”。
 
-### 04 · 悬浮 AI 助手 —— 离开工作台，对话不中断
+### 05 · 悬浮 AI 助手 —— 离开工作台，对话不中断
 
 这是为“打开文件后页面就跳走了”的问题专门做的功能。
 
@@ -77,7 +96,7 @@
 
 技术实现上，Host 通过 DSH 的 `sessionController` 直接读取当前会话事件、`state`、`prompt` 与 `cancel`，不依赖浏览器窗口在最小化时继续发消息。WPF 悬浮窗支持高 DPI、透明圆角、混合方向缩放和实时跟随。
 
-### 05 · 工作区：本地优先，从一个空文件夹开始
+### 06 · 工作区：本地优先，从一个空文件夹开始
 
 - **新建工作区**：指向一个空文件夹或不存在的绝对路径，填写名称；自动生成 `workspace.json` 和目录结构并切换过去。不覆盖已有文件夹。
 - **多工作区**：先新建，再在左上角「当前工作区」中切换；每个工作区独立保存自己的资源、站点与统计。
@@ -97,7 +116,7 @@
 └─ workspace.json
 ```
 
-### 06 · 顺手的小工具
+### 07 · 顺手的小工具
 
 - `Ctrl+K` 搜索文献、代码、数据、项目、软件；
 - 右侧真实 DSH 对话窗，可在工作台内直接继续当前 DSH 会话（最近 16 条文本）；
@@ -134,7 +153,7 @@
 
 ### 从 Release 安装（推荐）
 
-1. 打开 [最新 Release](https://github.com/sixanye/gmu-workbench/releases/latest)，下载 `gmu-workbench-v0.1.0.zip`。
+1. 打开 [最新 Release](https://github.com/sixanye/gmu-workbench/releases/latest)，下载 `gmu-workbench-v0.2.1.zip`。
 2. 解压，得到包含 `package.json`、`client.js`、`index.js` 的 `gmu-workbench` 文件夹。
 3. 在已安装的 **DSH 桌面版**中打开插件管理界面，选择「添加本地插件 / Add plugin / Install local bundle」，把目录指向解压后的 `gmu-workbench` 文件夹，然后启用它。
    - 如果你的 DSH 会话可以使用插件管理工具，也可以对 `gmu-workbench` 目录的绝对路径执行 `install_bundle`。
@@ -173,10 +192,19 @@ python .\src\build_client.py      # 生成 gmu-workbench/client.js
 
 ## 当前版本、已知限制与验证
 
-**v0.1.0 — 首个公开版本（2026-12-26）**
+**v0.2.1 — 站点短标签 + 科研软件自动发现与 .lnk 添加（2026-12-27）**
+
+- 站点标签取站点品牌名（`Log in to Overleaf - Overleaf, Online LaTeX Editor` → `Overleaf`）；Dock 固定槽位和单行省略，防止重叠；已有站点名在读取/保存时规范化。
+- 添加科研软件：`GET /software/candidates` 自动发现桌面/公共桌面/开始菜单里的 101 个本机软件（实测约 1.7 秒）；下拉选择或手动浏览 `.exe` / `.lnk`。支持 MSI advertised shortcut（Illustrator）与普通快捷方式（MATLAB、Mathematica、Origin）；带启动参数的快捷方式会明确提示暂不支持。
+
+
+**v0.2.0 — AI 个性化项目配图 + 代码/数据不限格式（2026-12-26）**
 
 已验证的关键路径：
 
+- v0.2.0：新建项目在未生成前**没有旧示例光谱图/拟合卡/小装饰**，主配图区域为空态「配图留白」+ `ai个性化` 按钮；首页首个项目、其它项目小卡与「科研项目」列表均有 `ai个性化` 入口；
+- v0.2.0：真实调用 DSH 默认文本模型，根据标题「光晶格钟探测引力波」先后生成两张不同的 960×320 SVG；`revision` 从 1 到 2、事件记录 `project-art`、文件持久化至 `projects/art/proj-1.svg`；再次点击后内容不同且旧版不残留于 `workspace.json`（只存元数据，不放 base64）。另一个标题「星际尘埃的偏振指纹」也成功生成并显示；
+- v0.2.0：代码库 / 数据库的原生选择器只保留 `All files (*.*)`；Host 的 `/pick-resource-file` 不再按库给出扩展名列表，`/import-resource` 本身没有白名单；
 - Windows 11 + DSH 0.3.0-rc.5 下实际安装、重载、多工作区切换与重命名、从零创建空工作区；
 - 从当前 DSH 会话读取文本消息；通过临时 DSH 会话测试悬浮端发送并收到回复（测试后已归档）；
 - WPF 面板真实渲染自检：打开/收起、回复中状态、发送/停止按钮、右下与左上边界缩放、最小尺寸限制、Logo 拖动时面板同步跟随（-37.06 → -37.06）、双击恢复回调；
@@ -187,6 +215,7 @@ python .\src\build_client.py      # 生成 gmu-workbench/client.js
 - 仅支持 **Windows + DSH 桌面版**，并且依赖 DSH 0.3.0-rc.5 的 Host 接口；DSH 更新后可能需要适配。
 - 工作台不解析 PDF/Word/Excel 内部结构：文献标题对这类文件使用文件名，数据行列仅对文本表格估算。不提供全文搜索或 OCR。
 - 导入是**复制**到工作区，不与源文件自动同步；删除个人总库资源会暂存到 `backups/removed/`。
+- AI 个性化配图需要当前 DSH 有可用的文本模型与额度；它是根据标题创作的 **SVG 概念封面**（不是照片/位图模型，也不是严谨数据图），本机一次约 5 秒。生成失败不会覆盖原配图，并会提示原因。
 - AI 悬浮对话要求当前 DSH 已有会话；消息只显示文本，不渲染工具调用、图片或思考过程。悬浮面板关闭/恢复后不保留额外聊天副本，消息仍在当前 DSH 会话。
 - 面板尺寸最小 340×380；缩放与拖动事件通过 WPF 自检和接口验证，未在所有 DPI/多显示器排列上穷举。
 
@@ -205,15 +234,16 @@ It gives a solo researcher one place for projects, literature, code, data, app s
 Highlights:
 
 - **Projects & three libraries**: per-project literature/code/data collections plus personal union views; add, detach, delete and edit metadata.
-- **Import almost anything**: PDF/Markdown/Word/LaTeX/other literature; Python, Mathematica `.nb/.wl/.wls/.m`, MATLAB, Jupyter, R, Julia, C/C++ and more; CSV/TSV/TXT/Excel/JSON/SQLite/etc. data. Common filters plus an always-present *All files* filter. CSV/TSV row & column counts, automatic code-language labels.
+- **AI-personalized project covers**: new projects start with no artwork (no legacy sample chart). An `ai个性化` button generates a 960×320 title-inspired concept cover with the configured DSH model; click again for a new composition. Images are stored as real SVG files under `projects/art/`.
+- **Import almost anything**: PDF/Markdown/Word/LaTeX/other literature; any file for the code and data libraries — the pickers for those two libraries only offer *All files (*.*)* and Host never checks an extension. Python, Mathematica `.nb/.wl/.wls/.m`, MATLAB, Jupyter, R, Julia, C/C++, CSV/TSV/TXT/Excel/JSON/SQLite and more are recognized when known. CSV/TSV row & column counts, automatic code-language labels.
 - **Floating AI companion**: after opening a file, folder, website or application, a topmost gμν logo remains above other windows. Single-click toggles the AI chat panel, drag the logo to move it together with the panel, drag any edge/corner to resize, double-click to restore the workbench. The panel reads and writes the *current DSH session* directly.
 - **Local activity stats** from the workspace's own event log: daily/7-day/30-day overview, hourly distribution, usage by category, recent activity.
 - **Workspaces**: create from an empty folder, switch, rename, remove registration without deleting files; first run is a clean onboarding screen.
 
 **Requirements:** Windows 10/11 x64 · DeepSeek Harness desktop 0.3.0-rc.5 (tested, `dsh ^0.3.0-rc.5`) · Windows PowerShell 5.1 + WPF (built into Windows) · system-associated apps for opening documents. The floating helper is Windows-only.
 
-**Install:** download `gmu-workbench-v0.1.0.zip` from [Releases](https://github.com/sixanye/gmu-workbench/releases/latest), unzip, then add the extracted `gmu-workbench` folder (the one directly containing `package.json`) as a local plugin bundle in DSH and enable it. Open **g_μν personal research workbench** in the left sidebar and create your first workspace.
+**Install:** download `gmu-workbench-v0.2.1.zip` from [Releases](https://github.com/sixanye/gmu-workbench/releases/latest), unzip, then add the extracted `gmu-workbench` folder (the one directly containing `package.json`) as a local plugin bundle in DSH and enable it. Open **g_μν personal research workbench** in the left sidebar and create your first workspace.
 
-**Privacy:** research files and activity logs stay in your chosen local folder. AI messages go through your current DSH session's configured model provider; website favicon discovery contacts the URLs you add.
+**Privacy:** research files and activity logs stay in your chosen local folder. AI messages and project-title art generation go through your current DSH model provider (prompts contain the project title only; art output is stored in the workspace); website favicon discovery contacts the URLs you add.
 
 Released under the [MIT License](LICENSE). Author: 六安爷 · [@sixanye](https://github.com/sixanye).

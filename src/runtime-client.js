@@ -28,6 +28,7 @@ const ui = {
   statsRange: 7,
   dialog: null,
   projectQuery: '',
+  artBusy: null,
 };
 
 let store = null;
@@ -35,6 +36,7 @@ let toastTimer = 0;
 let floatCleanup = null;
 let floatPollTimer = 0;
 let searchResults = [];
+let softwareCandidates = [];
 
 function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => (
@@ -130,13 +132,13 @@ function activityCategoryOf(event) {
   if (kind === 'data-edit' || kind === 'data-add' || kind === 'data-remove') return 'data';
   if (kind === 'url' || kind === 'sites-update') return 'web';
   if (kind === 'app' || kind === 'app-open' || kind === 'software-add' || kind === 'software-remove') return 'software';
-  if (kind === 'view' || kind === 'project-add' || kind === 'project-remove' || kind === 'resource-detach') return 'project';
+  if (kind === 'view' || kind === 'project-add' || kind === 'project-remove' || kind === 'project-art' || kind === 'resource-detach') return 'project';
   return 'other';
 }
 
 function activityActionOf(event) {
   const kind = String(event.kind || '');
-  return ({ 'file-open': '打开', 'library-edit': '编辑文献', 'library-add': '新增文献', 'library-remove': '删除文献', 'code-add': '导入代码', 'code-remove': '删除代码', 'code-edit': '编辑代码标题', 'data-add': '导入数据', 'data-remove': '删除数据', 'data-edit': '编辑数据标题', 'project-add': '新建项目', 'project-remove': '删除项目', 'resource-detach': '从项目移出', 'url': '访问网站', 'app': '启动软件', 'app-open': '启动软件', 'software-add': '添加软件', 'software-remove': '移除软件', 'sites-update': '调整站点', view: '浏览' })[kind] || '活动';
+  return ({ 'file-open': '打开', 'library-edit': '编辑文献', 'library-add': '新增文献', 'library-remove': '删除文献', 'code-add': '导入代码', 'code-remove': '删除代码', 'code-edit': '编辑代码标题', 'data-add': '导入数据', 'data-remove': '删除数据', 'data-edit': '编辑数据标题', 'project-add': '新建项目', 'project-remove': '删除项目', 'project-art': 'AI 生成项目配图', 'resource-detach': '从项目移出', 'url': '访问网站', 'app': '启动软件', 'app-open': '启动软件', 'software-add': '添加软件', 'software-remove': '移除软件', 'sites-update': '调整站点', view: '浏览' })[kind] || '活动';
 }
 
 function activitySubjectOf(event) {
@@ -457,6 +459,28 @@ function fileExtensionLabel(file) {
   return dot > 0 ? name.slice(dot + 1).toUpperCase() : '本地';
 }
 
+function artButtonMarkup(project, extraClass = '') {
+  const busy = ui.artBusy === project.id;
+  return '<button type="button" class="gmu-art-btn ' + extraClass + (busy ? ' is-busy' : '') + '" data-project-ai="' + esc(project.id) + '"'
+    + (busy ? ' disabled' : '')
+    + ' title="ai个性化：按项目标题生成关联配图，可重复点击重新生成">'
+    + (busy ? '<span class="gmu-art-spinner" aria-hidden="true"></span><span>ai个性化 · 生成中</span>' : icon('spark') + '<span>ai个性化</span>')
+    + '</button>';
+}
+
+function projectArtZoneMarkup(project) {
+  const hasArt = !!project.artData;
+  const busy = ui.artBusy === project.id;
+  return '<div class="pf-insight gmu-project-art ' + (hasArt ? 'has-art' : 'is-blank') + (busy ? ' is-busy' : '') + '">'
+    + (hasArt
+      ? '<img class="gmu-project-art-image" src="' + esc(project.artData) + '" alt="' + esc(project.name || '项目') + ' 的 AI 个性化配图" draggable="false">'
+        + '<span class="gmu-art-label">' + icon('spark') + 'AI 概念配图</span>'
+      : '<div class="gmu-art-empty"><span class="gmu-art-empty-icon">' + icon('spark') + '</span>'
+        + '<div><b>配图留白</b><small>根据项目标题，一键生成专属概念插画</small></div></div>')
+    + artButtonMarkup(project, 'gmu-art-main-btn')
+    + '</div>';
+}
+
 function projectItems(tab) {
   if (tab === 'code') return getData().code.map((x) => ({
     ...x, note: (x.language || '代码文件') + ' · ' + formatBytes(x.size) + ' · 点击打开真实文件',
@@ -616,10 +640,14 @@ function dialogMarkup() {
   const fieldHtml = fields.map((field) => {
     const value = field.value == null ? '' : String(field.value);
     const fieldId = 'gmu-dialog-field-' + field.name;
-    const input = field.kind === 'textarea'
-      ? '<textarea id="' + fieldId + '" class="gmu-dialog-input gmu-dialog-textarea" data-dialog-field="' + esc(field.name) + '" rows="2" spellcheck="false" placeholder="' + esc(field.placeholder || '') + '"' + disabled + '>' + esc(value) + '</textarea>'
-      : '<input id="' + fieldId + '" class="gmu-dialog-input" data-dialog-field="' + esc(field.name) + '" type="' + esc(field.type || 'text') + '" value="' + esc(value) + '" spellcheck="false" autocomplete="off" placeholder="' + esc(field.placeholder || '') + '"'
-        + (field.min != null ? ' min="' + esc(field.min) + '"' : '') + (field.max != null ? ' max="' + esc(field.max) + '"' : '') + disabled + '>';
+    const input = field.kind === 'select'
+      ? '<select id="' + fieldId + '" class="gmu-dialog-input gmu-dialog-select" data-dialog-field="' + esc(field.name) + '"' + disabled + '>'
+        + (field.options || []).map((option) => '<option value="' + esc(option.value) + '"' + (String(option.value) === value ? ' selected' : '') + '>' + esc(option.label) + '</option>').join('')
+        + '</select>'
+      : field.kind === 'textarea'
+        ? '<textarea id="' + fieldId + '" class="gmu-dialog-input gmu-dialog-textarea" data-dialog-field="' + esc(field.name) + '" rows="2" spellcheck="false" placeholder="' + esc(field.placeholder || '') + '"' + disabled + '>' + esc(value) + '</textarea>'
+        : '<input id="' + fieldId + '" class="gmu-dialog-input" data-dialog-field="' + esc(field.name) + '" type="' + esc(field.type || 'text') + '" value="' + esc(value) + '" spellcheck="false" autocomplete="off" placeholder="' + esc(field.placeholder || '') + '"'
+          + (field.min != null ? ' min="' + esc(field.min) + '"' : '') + (field.max != null ? ' max="' + esc(field.max) + '"' : '') + disabled + '>';
     return '<label class="gmu-dialog-field" for="' + fieldId + '"><span class="gmu-dialog-label">' + esc(field.label)
       + (field.required ? '<i>必填</i>' : '') + '</span>' + input
       + (field.hint ? '<small class="gmu-dialog-hint">' + esc(field.hint) + '</small>' : '') + '</label>';
@@ -753,12 +781,12 @@ function mountWorkbench(host, options) {
     const addNote = root.querySelector('.lib-add-copy small');
     const addButton = root.querySelector('.lib-add-btn');
     if (ui.view === 'code' || ui.view === 'projectCode') {
-      if (addCopy) addCopy.textContent = '导入本地代码文件';
-      if (addNote) addNote.textContent = '支持 Python、Mathematica、MATLAB、R、Julia、C++、笔记本等任意代码文件；复制到 code/ 并归属当前视图。';
+      if (addCopy) addCopy.textContent = '导入本地文件（代码库不限格式）';
+      if (addNote) addNote.textContent = '不限扩展名：代码、笔记本、脚本及相关资料都可以收录；原样复制到 code/ 并归属当前视图。';
       if (addButton) addButton.innerHTML = icon('plus') + '导入代码';
     } else if (ui.view === 'database' || ui.view === 'projectData') {
-      if (addCopy) addCopy.textContent = '导入本地数据文件';
-      if (addNote) addNote.textContent = '支持 CSV、TXT、TSV、Excel、JSON、SQLite 等任意数据文件；复制到 data/ 并归属当前视图。';
+      if (addCopy) addCopy.textContent = '导入本地文件（数据库不限格式）';
+      if (addNote) addNote.textContent = '不限扩展名：表格、文本、二进制、图像或任何数据相关文件都可以收录；原样复制到 data/ 并归属当前视图。';
       if (addButton) addButton.innerHTML = icon('plus') + '导入数据';
     } else if (ui.view === 'library' || ui.view === 'libraryAll' || ui.view === 'projectLibrary') {
       if (addCopy) addCopy.textContent = '导入本地文献文件';
@@ -899,6 +927,8 @@ function mountWorkbench(host, options) {
     if (firstMilestone) firstMilestone.textContent = '点击进入项目查看资源与进度';
     const firstDue = feature.querySelector('.milestone-row .due');
     if (firstDue) firstDue.textContent = counts(first) + ' 项资源';
+    const firstInsight = feature.querySelector('.pf-insight');
+    if (firstInsight) firstInsight.outerHTML = projectArtZoneMarkup(first);
     grid.innerHTML = '';
     grid.style.gridTemplateColumns = '';
     grid.style.height = '';
@@ -927,6 +957,16 @@ function mountWorkbench(host, options) {
       if (bar) bar.style.width = progress + '%';
       const next = mini.querySelector('.mini-next');
       if (next) next.innerHTML = icon('arrow') + '项目资源 ' + counts(project) + ' 项';
+      mini.querySelectorAll('.mini-deco').forEach((node) => node.remove());
+      if (project.artData) {
+        const art = document.createElement('img');
+        art.className = 'mini-deco gmu-mini-art';
+        art.alt = '';
+        art.src = project.artData;
+        art.draggable = false;
+        mini.appendChild(art);
+      }
+      if (next) next.insertAdjacentHTML('afterend', artButtonMarkup(project, 'gmu-art-mini-btn'));
       stack.appendChild(mini);
     });
     grid.appendChild(stack);
@@ -1209,8 +1249,8 @@ function mountWorkbench(host, options) {
     metas.forEach((el, i) => { if (metaText[i]) el.textContent = metaText[i]; });
     const descs = root.querySelectorAll('.ws-tree-item .ws-tree-desc');
     const descText = [
-      '项目简介与状态（真实 Markdown）', '本地文献文件（PDF / Markdown / Word / LaTeX 等）', '本地代码与笔记本文件（Python / Mathematica / MATLAB 等）',
-      '本地数据文件（CSV / TXT / Excel / JSON 等）', '真实的 Windows .lnk 快捷方式', '工作台交互事件记录（仅记账）',
+      '项目简介与状态（真实 Markdown）', '本地文献文件（PDF / Markdown / Word / LaTeX 等）', '任意相关本地文件（代码库不限格式）',
+      '任意相关本地文件（数据库不限格式）', '真实的 Windows .lnk 快捷方式', '工作台交互事件记录（仅记账）',
       '本地上下文目录（当前仅说明）', '写入元数据前的备份',
     ];
     descs.forEach((el, i) => { if (descText[i]) el.textContent = descText[i]; });
@@ -1268,8 +1308,11 @@ function mountWorkbench(host, options) {
       const code = listForProject('code', project.id).length;
       const data = listForProject('data', project.id).length;
       const searchText = [project.name, project.category, project.description].join(' ').toLowerCase();
+      const art = project.artData
+        ? '<img class="gmu-project-card-art" src="' + esc(project.artData) + '" alt="" draggable="false">' : '';
       return '<div class="gmu-project-card-wrap" data-gmu-project-search="' + esc(searchText) + '">'
-        + '<button class="gmu-project-card" type="button" data-project-id="' + esc(project.id) + '">'
+        + '<button class="gmu-project-card' + (project.artData ? ' has-art' : '') + '" type="button" data-project-id="' + esc(project.id) + '">'
+        + art
         + '<div class="gmu-project-card-top"><span class="gmu-project-card-no">' + String(index + 1).padStart(2, '0') + '</span>'
         + '<span class="gmu-project-card-cat">' + esc(project.category || '科研项目') + '</span></div>'
         + '<h2>' + esc(project.name || '未命名项目') + '</h2>'
@@ -1277,6 +1320,7 @@ function mountWorkbench(host, options) {
         + '<div class="gmu-project-card-progress"><span>进度</span><span class="track"><i style="width:' + progress + '%"></i></span><b>' + progress + '%</b></div>'
         + '<div class="gmu-project-card-stats"><span><b>' + lit + '</b> 篇文献</span><span><b>' + code + '</b> 个代码文件</span><span><b>' + data + '</b> 张数据表</span></div>'
         + '<div class="gmu-project-card-foot"><span>进入项目</span>' + icon('arrow-ne') + '</div></button>'
+        + artButtonMarkup(project, 'gmu-project-ai-btn')
         + '<button class="gmu-project-delete" type="button" data-delete-project="' + esc(project.id) + '" title="删除项目：' + esc(project.name || '未命名项目') + '">' + icon('close') + '</button>'
         + '</div>';
     }).join('');
@@ -1796,6 +1840,7 @@ function mountWorkbench(host, options) {
     ui.dialog = null;
     ui.statsRange = 7;
     ui.projectQuery = '';
+    ui.artBusy = null;
     searchResults = [];
   }
 
@@ -1931,6 +1976,30 @@ function mountWorkbench(host, options) {
       showToast('已写入本地文件：' + item.file);
     } catch (error) {
       showToast('保存失败：' + (error && error.message ? error.message : String(error)));
+    }
+  }
+
+  async function generateProjectArt(projectId) {
+    const project = (getData().projects || []).find((item) => item.id === projectId);
+    if (!project) { showToast('项目不存在'); return; }
+    if (ui.artBusy) { showToast('上一张 AI 配图还在生成，请稍候再点击'); return; }
+    const workspaceAtStart = workspacePathKey(currentWorkspace().path || '');
+    ui.artBusy = projectId;
+    render();
+    try {
+      const result = await api('POST', '/project-art/generate', { id: projectId });
+      if (ui.artBusy === projectId) ui.artBusy = null;
+      if (workspaceAtStart !== workspacePathKey(currentWorkspace().path || '')) {
+        await refreshHost();
+        render();
+        return;
+      }
+      render();
+      showToast('已生成「' + (result.project && result.project.name || project.name) + '」的 AI 个性化配图 · 再次点击可重新生成');
+    } catch (error) {
+      if (ui.artBusy === projectId) ui.artBusy = null;
+      render();
+      showToast(dialogError(error));
     }
   }
 
@@ -2173,6 +2242,19 @@ function mountWorkbench(host, options) {
       } catch (error) { fail(dialogError(error)); }
       return;
     }
+    if (dialog.id === 'software-pick') {
+      const choice = dialogValue(dialog, 'candidate');
+      if (choice === '__browse__') {
+        ui.dialog = null;
+        render();
+        await browseSoftwareFile();
+        return;
+      }
+      const candidate = softwareCandidates[Number(choice)];
+      if (!candidate) { fail('请选择一个软件，或选择“浏览其他程序 / 快捷方式…”'); return; }
+      openSoftwareNameDialog({ path: candidate.target, name: candidate.name });
+      return;
+    }
     if (dialog.id === 'software-add') {
       const name = dialogValue(dialog, 'name').replace(/\s+/g, ' ').trim();
       if (!name) { fail('请输入快捷方式显示名称'); return; }
@@ -2188,21 +2270,47 @@ function mountWorkbench(host, options) {
     }
   }
 
-  async function pickSoftwareItem() {
+  function openSoftwareNameDialog(picked) {
+    const base = String(picked.name || String(picked.path || '').split(/[\\/]/).pop() || '')
+      .replace(/\.(?:exe|lnk)$/i, '').trim();
+    openDialog({
+      type: 'form', id: 'software-add', kicker: 'NEW APPLICATION SHORTCUT',
+      title: '添加科研软件',
+      description: '已选择：' + picked.path,
+      submitLabel: '创建快捷方式', busyLabel: '正在创建 .lnk 和图标…',
+      fields: [{ name: 'name', label: '快捷方式显示名称', value: base, required: true, hint: '支持 .exe 程序或 .lnk 快捷方式；会在工作区 software/ 创建真实 .lnk 和图标文件，不修改原始程序。' }],
+      payload: { path: picked.path }, busy: false, error: '',
+    });
+  }
+
+  async function browseSoftwareFile() {
     try {
       const picked = await api('POST', '/pick-exe', {});
-      if (!picked.path) return;
-      const base = String(picked.path).split(/[\\/]/).pop().replace(/\.exe$/i, '');
-      openDialog({
-        type: 'form', id: 'software-add', kicker: 'NEW APPLICATION SHORTCUT',
-        title: '添加科研软件',
-        description: '已选择：' + picked.path,
-        submitLabel: '创建快捷方式', busyLabel: '正在创建 .lnk 和图标…',
-        fields: [{ name: 'name', label: '快捷方式显示名称', value: base, required: true, hint: '会在工作区 software/ 创建真实 .lnk 和图标文件；不修改原始程序。' }],
-        payload: { path: picked.path }, busy: false, error: '',
-      });
+      if (picked.path) openSoftwareNameDialog(picked);
     } catch (error) {
       showToast('打开软件选择器失败：' + dialogError(error));
+    }
+  }
+
+  async function pickSoftwareItem() {
+    try {
+      const result = await api('GET', '/software/candidates');
+      softwareCandidates = Array.isArray(result.candidates) ? result.candidates : [];
+      if (!softwareCandidates.length) { await browseSoftwareFile(); return; }
+      const options = softwareCandidates.map((candidate, index) => ({
+        value: String(index), label: candidate.name + (candidate.source ? '  ·  ' + candidate.source : ''),
+      })).concat([{ value: '__browse__', label: '浏览其他程序 / 快捷方式…' }]);
+      openDialog({
+        type: 'form', id: 'software-pick', kicker: 'ADD RESEARCH SOFTWARE',
+        title: '添加科研软件',
+        description: '已自动发现桌面与开始菜单里的软件快捷方式（.lnk）和可执行程序。选择一项后点“下一步”确认名称；找不到时可选择最后一项，手动浏览任意 .exe 或 .lnk 快捷方式。',
+        submitLabel: '下一步',
+        fields: [{ name: 'candidate', label: '已发现的软件', kind: 'select', value: '0', options }],
+        busy: false, error: '',
+      });
+    } catch (error) {
+      showToast('自动扫描软件失败，改用文件选择：' + dialogError(error));
+      await browseSoftwareFile();
     }
   }
 
@@ -2387,6 +2495,13 @@ function mountWorkbench(host, options) {
         ui.projectFilter = null;
         go(idx === 0 ? 'libraryAll' : idx === 1 ? 'code' : 'database');
       }
+      return;
+    }
+    const projectAi = local('[data-project-ai]');
+    if (projectAi) {
+      event.preventDefault();
+      event.stopPropagation();
+      await generateProjectArt(projectAi.dataset.projectAi);
       return;
     }
     const deleteProject = local('[data-delete-project]');
