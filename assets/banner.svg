@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="gμν 科研工作台 — 本地优先的科研工作台插件">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#102739"/>
+      <stop offset="0.55" stop-color="#1c405b"/>
+      <stop offset="1" stop-color="#356989"/>
+    </linearGradient>
+    <radialGradient id="warm" cx="0.9" cy="0.05" r="0.8">
+      <stop offset="0" stop-color="#f3c47e" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#f3c47e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cool" cx="0.1" cy="0.95" r="0.8">
+      <stop offset="0" stop-color="#75d8e8" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#75d8e8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="38" height="38" patternUnits="userSpaceOnUse">
+      <path d="M 38 0 L 0 0 0 38" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#03121f" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="360" fill="url(#bg)"/>
+  <rect width="1200" height="360" fill="url(#grid)"/>
+  <rect width="1200" height="360" fill="url(#warm)"/>
+  <rect width="1200" height="360" fill="url(#cool)"/>
+
+  <!-- orbiting particles -->
+  <g fill="none" stroke="#c5e1ec" stroke-opacity="0.14">
+    <ellipse cx="1038" cy="160" rx="150" ry="55" transform="rotate(-24 1038 160)"/>
+    <ellipse cx="1038" cy="160" rx="100" ry="38" transform="rotate(28 1038 160)"/>
+    <circle cx="1038" cy="160" r="126" stroke-opacity="0.08"/>
+  </g>
+  <circle cx="1143" cy="103" r="6" fill="#f4c57d"/>
+  <circle cx="918" cy="230" r="4" fill="#8ed9e6"/>
+  <circle cx="1070" cy="250" r="3" fill="#fff1d6"/>
+  <circle cx="1138" cy="215" r="2.5" fill="#fff1d6"/>
+
+  <!-- logo tile -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="93" width="142" height="142" rx="38" fill="#244965"/>
+    <rect x="64" y="93" width="142" height="142" rx="38" fill="url(#cool)" stroke="#cde2f0" stroke-opacity="0.22"/>
+    <text x="103" y="205" font-family="Georgia, 'Times New Roman', serif" font-size="104" font-style="italic" fill="#ffffff">g</text>
+    <text x="164" y="184" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-style="italic" font-weight="bold" fill="#f5d092">μν</text>
+  </g>
+
+  <text x="246" y="148" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', Arial, sans-serif" font-size="58" font-weight="700" fill="#ffffff">gμν 科研工作台</text>
+  <text x="249" y="208" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', Arial, sans-serif" font-size="25" fill="#d5e4ee">把项目、文献、代码、数据与 AI 对话，收进同一个工作台。</text>
+  <rect x="248" y="239" width="570" height="1" fill="#d2e6f2" fill-opacity="0.22"/>
+  <text x="249" y="281" font-family="Consolas, 'Courier New', monospace" font-size="16" letter-spacing="2" fill="#a7d4e2">LOCAL-FIRST  ·  WINDOWS  ·  DEEPSEEK HARNESS PLUGIN</text>
+  <text x="1140" y="316" text-anchor="end" font-family="'Microsoft YaHei', Arial, sans-serif" font-size="15" fill="#a7c3d5">by 六安爷 · @sixanye</text>
+</svg>

@@ -1,0 +1,22 @@
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local test artefacts — never commit workspace data or logs
+_devtmp/
+*.log
+
+# Local workspaces that might be created inside the repo by mistake
+workspace.json
+metrics/
+backups/

@@ -1,0 +1,176 @@
+{
+  "library": [
+    {
+      "title": "The 10 μm silicate feature as a polarization tracer",
+      "note": "",
+      "isNew": true,
+      "usage": "0 次 · 0m"
+    },
+    {
+      "title": "分子云磁场与尘埃对齐",
+      "note": "样本选择可能引入系统误差；先核对观测章节与样本筛选标准。",
+      "isNew": false,
+      "usage": "3 次 · 1h 06m"
+    },
+    {
+      "title": "Dust polarization from aligned grains",
+      "note": "方法部分可复用到偏振谱拟合；重点看 2.2 节的 aligned grains 模型。",
+      "isNew": false,
+      "usage": "3 次 · 42m"
+    },
+    {
+      "title": "非球形尘埃颗粒的偏振效率",
+      "note": "轴比 0.7–1.2 的区间值得重点看，可对照第 3 节。",
+      "isNew": false,
+      "usage": "4 次 · 1h 18m"
+    },
+    {
+      "title": "Radiative torques and dust grain alignment",
+      "note": "机制解释很清晰；可用来补足现有假设的物理动机。",
+      "isNew": false,
+      "usage": "1 次 · 24m"
+    }
+  ],
+  "project": [
+    {
+      "title": "非球形尘埃颗粒的偏振效率",
+      "note": "轴比 0.7–1.2 的区间值得重点看，可对照第 3 节。"
+    },
+    {
+      "title": "分子云磁场与尘埃对齐",
+      "note": "样本选择可能引入系统误差；先核对观测章节。"
+    },
+    {
+      "title": "Dust polarization from aligned grains",
+      "note": "方法部分可复用到偏振谱拟合；重点看 2.2 节的 aligned grains 模型。"
+    },
+    {
+      "title": "The 10 μm silicate feature as a polarization tracer",
+      "note": "新添加 · 标题已自动识别；注释待补充。"
+    },
+    {
+      "title": "Radiative torques and dust grain alignment",
+      "note": "机制解释很清晰；可用来补足现有假设的物理动机。"
+    },
+    {
+      "title": "Grain alignment in turbulent molecular clouds",
+      "note": "湍流对取向效率的影响，可作为讨论部分补充。"
+    },
+    {
+      "title": "Polarized thermal emission from elongated grains",
+      "note": "非球形颗粒的热辐射偏振推导可参考。"
+    },
+    {
+      "title": "Dust opacity and the 10 μm silicate feature",
+      "note": "用于核对光学常数与波长网格。"
+    },
+    {
+      "title": "Magnetic field structure in dense cores",
+      "note": "观测样本选择的对照文献。"
+    },
+    {
+      "title": "Measuring interstellar polarization toward stars",
+      "note": "偏振测量系统误差的检查清单。"
+    },
+    {
+      "title": "Non-spherical dust in radiative transfer",
+      "note": "辐射转移实现方式与 dust-emission 可对照。"
+    },
+    {
+      "title": "The shape of interstellar dust grains",
+      "note": "轴比分布假设的综述，待精读。"
+    },
+    {
+      "title": "Interstellar extinction and grain size distributions",
+      "note": "与轴比分布互补；可用于检查消光曲线参数。"
+    },
+    {
+      "title": "Polarization modelling with T-matrix methods",
+      "note": "T-matrix 方法的适用边界，可对照现有模型。"
+    },
+    {
+      "title": "Observational constraints on dust composition",
+      "note": "观测对成分与形状的联合约束。"
+    },
+    {
+      "title": "The 10 μm feature in protoplanetary disks",
+      "note": "与当前项目相关性较低，仅保留作背景参考。"
+    }
+  ],
+  "others": {
+    "code": [
+      {
+        "title": "dust-emission",
+        "meta": "Python 分支 main /code/dust-emission 活跃",
+        "sub": "a1f3c2 收敛检查与诊断图 18:42",
+        "usage": "近 7 期 4 次 · 2h 18m",
+        "project": "星际尘埃的偏振指纹"
+      },
+      {
+        "title": "pol-spectrum-fit",
+        "meta": "Jupyter 分支 main /code/pol-spectrum-fit 活跃",
+        "sub": "7be91d 加入球形 / 非球形模型对照 昨天",
+        "usage": "近 7 期 2 次 · 1h 20m",
+        "project": "星际尘埃的偏振指纹"
+      },
+      {
+        "title": "frb-pol",
+        "meta": "Jupyter 分支 main /code/frb-pol",
+        "sub": "4e9ef1 更新 RM 拟合 notebook 2 天前",
+        "usage": "近 7 期 3 次 · 1h 02m",
+        "project": "快速射电暴的偏振演化"
+      },
+      {
+        "title": "disk-dust-growth",
+        "meta": "Python 分支 main /code/disk-dust-growth",
+        "sub": "c12ab8 加入二维辐射转移边界测试 3 天前",
+        "usage": "近 7 期 1 次 · 36m",
+        "project": "原行星盘中的尘埃生长"
+      }
+    ],
+    "database": [
+      {
+        "title": "mcmc_posteriors",
+        "meta": "48 行 · 6 列 SQLite 表 最近写入 18:42",
+        "sub": "",
+        "usage": "近 7 期 3 次 · 28m",
+        "project": "星际尘埃的偏振指纹"
+      },
+      {
+        "title": "polarization_obs",
+        "meta": "326 行 · 9 列 SQLite 表 最近写入 12.24",
+        "sub": "",
+        "usage": "近 7 期 4 次 · 36m",
+        "project": "星际尘埃的偏振指纹"
+      },
+      {
+        "title": "dust_optical_props",
+        "meta": "2,416 行 · 8 列 SQLite 表 最近写入 昨天",
+        "sub": "",
+        "usage": "近 7 期 2 次 · 18m",
+        "project": "星际尘埃的偏振指纹"
+      },
+      {
+        "title": "model_runs",
+        "meta": "12 行 · 7 列 SQLite 表 最近写入 18:40",
+        "sub": "",
+        "usage": "近 7 期 1 次 · 12m",
+        "project": "星际尘埃的偏振指纹"
+      },
+      {
+        "title": "frb_polarization",
+        "meta": "326 行 · 12 列 SQLite 表 最近写入 12.23",
+        "sub": "",
+        "usage": "近 7 期 2 次 · 24m",
+        "project": "快速射电暴的偏振演化"
+      },
+      {
+        "title": "disk_dust_grid",
+        "meta": "84 行 · 5 列 SQLite 表 最近写入 12.22",
+        "sub": "",
+        "usage": "近 7 期 1 次 · 16m",
+        "project": "原行星盘中的尘埃生长"
+      }
+    ]
+  }
+}

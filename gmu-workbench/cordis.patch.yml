@@ -1,0 +1,3 @@
+- insert:
+    - id: gmu-workbench
+      name: '@local/gmu-workbench'

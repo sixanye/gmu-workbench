@@ -1,0 +1,63 @@
+name: Bug report / 问题反馈
+description: 报告可复现的问题，帮助我们改进工作台
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请移除截图、日志和路径里的私人信息（用户名、本地工作区路径、论文内容等）。安全问题请不要公开贴出细节，见 SECURITY.md。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么
+      description: 实际行为与预期行为分别是什么？
+      placeholder: 点击「导入文献」选择 PDF 后……
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开……
+        2. 点击……
+        3. 看到……
+    validations:
+      required: true
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DeepSeek Harness 版本
+      placeholder: "0.3.0-rc.5"
+    validations:
+      required: true
+  - type: input
+    id: windows-version
+    attributes:
+      label: Windows 版本
+      placeholder: "Windows 11 23H2 / 10.0.26300"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      multiple: true
+      options:
+        - 工作区 / 首次启动
+        - 科研项目
+        - 文献导入与打开
+        - 代码 / 数据导入
+        - 悬浮 Logo / AI 对话
+        - 网站 / 科研软件
+        - 工作统计
+        - 安装 / 重载
+        - 其他
+  - type: textarea
+    id: logs
+    attributes:
+      label: 补充信息
+      description: 可选。请先脱敏，勿贴 API Key、Cookie、完整私人路径或论文原文。
+      render: text

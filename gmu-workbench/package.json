@@ -1,0 +1,50 @@
+{
+  "name": "@local/gmu-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first research workbench for DSH with projects, literature/code/data libraries, real files and activity stats, workspace management and a floating AI chat companion.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sixanye/gmu-workbench.git"
+  },
+  "homepage": "https://github.com/sixanye/gmu-workbench",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "float-helper.ps1",
+    "window-action.ps1",
+    "float-logo.png",
+    "pick-exe.ps1",
+    "create-shortcut.ps1",
+    "pick-folder.ps1"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  }
+}
